@@ -393,10 +393,13 @@ class PostgresServer < Sequel::Model
     disk_usage_monitor_ds.where { observed_at > Time.now - max_age }.get(:data_disk_usage_percent)
   end
 
+  # The labels a standby can take over from.
+  def failover_labels = ["wait"]
+
   def failover_target(mode: "unplanned")
     candidates = resource.servers
       .reject { it.is_representative }
-      .select { it.strand.label == "wait" }
+      .select { failover_labels.include?(it.strand.label) }
 
     candidates = if mode == "planned"
       candidates.reject { it.needs_recycling? }
